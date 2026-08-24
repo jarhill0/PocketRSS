@@ -22,6 +22,12 @@ def get_new_items(limit=20):
 
         for post in feed["entries"]:
             post_time = time_from(post)
+            if post_time is None:
+                # No usable date on this entry (e.g. malformed feed); we
+                # can't tell whether it's new or not, so skip just this
+                # entry instead of crashing or treating it as the end of
+                # the "new" prefix.
+                continue
             if post_time <= recent_posts.get(
                 feed_url, 0
             ):  # it was published at or before the last post
@@ -55,7 +61,8 @@ def parse_tags(tags):
 
 
 def time_from(post):
-    """Get a time from a post."""
-    if "published_parsed" in post:
-        return int(mktime(post["published_parsed"]))
-    return int(mktime(post["updated_parsed"]))
+    """Get a time from a post, or None if no date info is available."""
+    parsed = post.get("published_parsed") or post.get("updated_parsed")
+    if parsed is None:
+        return None
+    return int(mktime(parsed))
